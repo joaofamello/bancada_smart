@@ -1,0 +1,59 @@
+import streamlit as st
+from database.db import get_db
+from modules.auth import service as auth_service
+
+st.set_page_config(page_title="Bancada Smart", page_icon="🛠️", layout="wide")
+
+if not st.user.is_logged_in:
+    st.title("🛠️ Bancada Smart ERP")
+    st.subheader("Gestão Integrada para Assistências Técnicas de Smartphones")
+    st.info("Autentique-se com sua conta Google para acessar o sistema.")
+    if st.button("Entrar com Google", type="primary"):
+        st.login("google")
+    st.stop()
+
+if "usuario_id" not in st.session_state:
+    try:
+        with get_db() as db:
+            usuario = auth_service.autenticar_ou_registrar_google(
+                db,
+                email=st.user.email,
+                nome=st.user.get("name") or st.user.email.split("@")[0],
+                google_sub=st.user.get("sub"),
+                foto_url=st.user.get("picture"),
+            )
+            st.session_state["usuario_id"] = usuario.id
+            st.session_state["usuario_nome"] = usuario.nome
+            st.session_state["usuario_email"] = usuario.email
+            st.session_state["usuario_perfil"] = usuario.perfil
+            st.session_state["usuario_foto"] = usuario.foto_url
+    except PermissionError as e:
+        st.error(str(e))
+        if st.button("Sair da conta Google"):
+            st.logout()
+        st.stop()
+
+    with st.sidebar:
+        if st.session_state.get("usuario_foto"):
+            st.image(st.session_state["usuario_foto"], width=48)
+        st.markdown(f"**{st.session_state['usuario_nome']}**")
+        st.caption(f"{st.session_state['usuario_email']} • {st.session_state['usuario_perfil']}")
+        if st.button("Sair", use_container_width=True):
+            st.session_state.clear()
+            st.logout()
+        st.divider()
+
+    pg = st.navigation_menu({
+        "Operação": [
+            st.Page("modules/compras/view.py", title="Compras & Entradas", icon="📦"),
+        ],
+        "Gestão & Base": [
+            st.Page("modules/cadastro/view.py", title="Cadastros", icon="📋"),
+            st.Page("modules/estoque/view.py", title="Estoque", icon="🏭"),
+            st.Page("modules/financeiro/view.py", title="Financeiro", icon="💰"),
+        ],
+        "Administração": [
+            st.Page("modules/auth/view.py", title="Usuários & Acesso", icon="🔐"),
+        ]
+    })
+    pg.run()
