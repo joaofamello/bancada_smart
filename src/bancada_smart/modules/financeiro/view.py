@@ -2,9 +2,9 @@ from datetime import date
 from decimal import Decimal
 import streamlit as st
 from pydantic import ValidationError
-from database.db import get_db
-from modules.cadastro.service import listar_fornecedores
-from modules.financeiro import schemas, service
+from ...database.db import get_db
+from ..cadastro.service import listar_fornecedores
+from ..financeiro import schemas, service
 
 st.header("💰 Gestão Financeira & Fluxo de Caixa")
 usuario_id = st.session_state["usuario_id"]

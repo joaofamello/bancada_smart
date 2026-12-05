@@ -1,8 +1,9 @@
 from decimal import Decimal
+from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from database.db import get_db
-from modules.cadastro import schemas, service
+from ...database.db import get_db
+from ..cadastro import schemas, service
 
 st.header("📋 Cadastros Base")
 usuario_id = st.session_state["usuario_id"]
@@ -173,7 +174,7 @@ with aba_produtos:
             if st.form_submit_button("Salvar Produto", type="primary"):
                 try:
                     dados = schemas.ProdutoBaseCreate(
-                        tipo=tipo_selecionado,
+                        tipo=cast(Literal["aparelho", "acessorio", "peca"], tipo_selecionado),
                         nome=nome_prod,
                         sku=sku,
                         categoria_id=cat_map.get(cat_nome),
