@@ -1,10 +1,11 @@
 from datetime import date
 from decimal import Decimal
+from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from database.db import get_db
-from modules.cadastro.service import listar_fornecedores, listar_produtos
-from modules.compras import schemas, service
+from ...database.db import get_db
+from ..cadastro.service import listar_fornecedores, listar_produtos
+from ..compras import schemas, service
 
 st.header("📦 Compras & Entrada de Mercadorias")
 usuario_id = st.session_state["usuario_id"]
@@ -119,10 +120,13 @@ with aba_nova:
             num_doc = f2.text_input("Nº Nota / Documento")
 
             p1, p2, p3 = st.columns(3)
-            cond_pag = p1.selectbox(
-                "Condição de Pagamento *",
-                options=["a_vista", "a_prazo"],
-                format_func=lambda x: "À Vista (Quita no Caixa)" if x == "a_vista" else "A Prazo (Contas a Pagar)",
+            cond_pag = cast(
+                Literal["a_vista", "a_prazo"],
+                p1.selectbox(
+                    "Condição de Pagamento *",
+                    options=["a_vista", "a_prazo"],
+                    format_func=lambda x: "À Vista (Quita no Caixa)" if x == "a_vista" else "A Prazo (Contas a Pagar)",
+                ),
             )
             num_parc = p2.number_input("Nº Parcelas", min_value=1, max_value=24, value=1, step=1)
             prim_venc = p3.date_input("1º Vencimento", value=date.today())
