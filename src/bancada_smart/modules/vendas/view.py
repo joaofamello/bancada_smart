@@ -3,10 +3,10 @@ from decimal import Decimal
 from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from ...database.db import get_db
-from ..cadastro.service import listar_clientes, listar_produtos
-from ..estoque.service import listar_aparelhos_unidade
-from . import schemas, service
+from bancada_smart.database.db import get_db
+from bancada_smart.modules.cadastro.service import listar_clientes, listar_produtos
+from bancada_smart.modules.estoque.service import listar_aparelhos_unidade
+from bancada_smart.modules.vendas import schemas, service
 
 st.header("🛒 Vendas & PDV (Balcão)")
 usuario_id = st.session_state["usuario_id"]

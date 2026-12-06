@@ -2,11 +2,11 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 from sqlalchemy.orm import Session, joinedload
 
-from database.models import (
+from bancada_smart.database.models import (
     AparelhoModelo, AparelhoUnidade, ModeloCelular,
     MovimentacaoEstoque, Produto
 )
-from modules.estoque.schemas import AjusteEstoqueCreate
+from bancada_smart.modules.estoque.schemas import AjusteEstoqueCreate
 
 
 def registrar_entrada(

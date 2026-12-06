@@ -2,8 +2,8 @@ from decimal import Decimal
 from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from ...database.db import get_db
-from ..cadastro import schemas, service
+from bancada_smart.database.db import get_db
+from bancada_smart.modules.cadastro import schemas, service
 
 st.header("📋 Cadastros Base")
 usuario_id = st.session_state["usuario_id"]

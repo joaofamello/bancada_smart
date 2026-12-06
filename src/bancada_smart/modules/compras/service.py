@@ -1,12 +1,12 @@
 from decimal import Decimal
 from sqlalchemy.orm import Session, joinedload
 
-from database.models import (
+from bancada_smart.database.models import (
     AparelhoUnidade, Compra, ItemCompra, Produto
 )
-from modules.compras.schemas import CompraCreate
-from modules.estoque import service as estoque_service
-from modules.financeiro import service as financeiro_service
+from bancada_smart.modules.compras.schemas import CompraCreate
+from bancada_smart.modules.estoque import service as estoque_service
+from bancada_smart.modules.financeiro import service as financeiro_service
 
 
 def registrar_compra(db: Session, dados: CompraCreate, usuario_id: int) -> Compra:

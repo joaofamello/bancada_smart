@@ -1,9 +1,8 @@
 from decimal import Decimal
 from sqlalchemy.orm import Session, joinedload
 
-from ...database.models import (
-    AparelhoModelo, AparelhoUnidade, ItemVenda,
-    ModeloCelular, Produto, TrocaAparelho, Venda
+from bancada_smart.database.models import (
+    AparelhoUnidade, ItemVenda, Produto, TrocaAparelho, Venda
 )
 from ..estoque import service as estoque_service
 from ..financeiro import service as financeiro_service

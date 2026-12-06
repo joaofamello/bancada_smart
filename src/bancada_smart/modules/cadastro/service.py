@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Session, joinedload
-from database.models import (
+from bancada_smart.database.models import (
     Acessorio, AparelhoModelo, Categoria, Cliente, Fornecedor,
     Marca, ModeloCelular, Peca, PecaCompatibilidade, Produto,
     Servico, TipoDefeito
 )
-from modules.cadastro import schemas
+from bancada_smart.modules.cadastro import schemas
 
 
 # CLIENTES

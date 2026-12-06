@@ -3,8 +3,8 @@ from decimal import Decimal, ROUND_DOWN
 from typing import Optional
 from sqlalchemy.orm import Session, joinedload
 
-from database.models import ContaPagar, ContaReceber, MovimentacaoFinanceira
-from modules.financeiro.schemas import DespesaAvulsaCreate
+from bancada_smart.database.models import ContaPagar, ContaReceber, MovimentacaoFinanceira
+from bancada_smart.modules.financeiro.schemas import DespesaAvulsaCreate
 
 
 def _dividir_parcelas(valor_total: Decimal, num_parcelas: int) -> list[Decimal]:

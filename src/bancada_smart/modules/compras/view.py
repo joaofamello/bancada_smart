@@ -3,9 +3,9 @@ from decimal import Decimal
 from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from ...database.db import get_db
-from ..cadastro.service import listar_fornecedores, listar_produtos
-from ..compras import schemas, service
+from bancada_smart.database.db import get_db
+from bancada_smart.modules.cadastro.service import listar_fornecedores, listar_produtos
+from bancada_smart.modules.compras import schemas, service
 
 st.header("📦 Compras & Entrada de Mercadorias")
 usuario_id = st.session_state["usuario_id"]
