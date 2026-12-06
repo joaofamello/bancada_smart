@@ -1,6 +1,6 @@
 import streamlit as st
-from database.db import get_db
-from modules.auth import service as auth_service
+from .database.db import get_db
+from .modules.auth import service as auth_service
 
 st.set_page_config(page_title="Bancada Smart", page_icon="🛠️", layout="wide")
 
@@ -13,14 +13,23 @@ if not st.user.is_logged_in:
     st.stop()
 
 if "usuario_id" not in st.session_state:
+    email = st.user.email
+    if not isinstance(email, str):
+        st.error("Não foi possível obter um e-mail válido da conta Google.")
+        st.stop()
+
     try:
         with get_db() as db:
+            nome_google = st.user.get("name")
+            google_sub = st.user.get("sub")
+            foto_url = st.user.get("picture")
+            nome = nome_google if isinstance(nome_google, str) and nome_google else email.split("@")[0]
             usuario = auth_service.autenticar_ou_registrar_google(
                 db,
-                email=st.user.email,
-                nome=st.user.get("name") or st.user.email.split("@")[0],
-                google_sub=st.user.get("sub"),
-                foto_url=st.user.get("picture"),
+                email=email,
+                nome=nome,
+                google_sub=google_sub if isinstance(google_sub, str) else None,
+                foto_url=foto_url if isinstance(foto_url, str) else None,
             )
             st.session_state["usuario_id"] = usuario.id
             st.session_state["usuario_nome"] = usuario.nome
