@@ -1,8 +1,9 @@
 from decimal import Decimal
+from typing import Literal, cast
 import streamlit as st
 from pydantic import ValidationError
-from database.db import get_db
-from modules.estoque import schemas, service
+from bancada_smart.database.db import get_db
+from bancada_smart.modules.estoque import schemas, service
 
 st.header("🏭 Controle de Estoque & Movimentações")
 usuario_id = st.session_state["usuario_id"]
@@ -138,7 +139,7 @@ with aba_ajuste:
                 try:
                     dados = schemas.AjusteEstoqueCreate(
                         produto_id=mapa_p[p_sel],
-                        tipo=tipo_aj,
+                        tipo=cast(Literal["entrada", "saida"], tipo_aj),
                         quantidade=int(qtd_aj),
                         custo_unitario=Decimal(str(custo_aj)) if tipo_aj == "entrada" and custo_aj > 0 else None,
                         observacao=obs_aj,

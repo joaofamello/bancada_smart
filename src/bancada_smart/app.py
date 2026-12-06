@@ -1,6 +1,14 @@
+import sys
+from pathlib import Path
+
+# Garante que a pasta `src/` esteja no sys.path (funciona local e no Streamlit Cloud)
+SRC_DIR = Path(__file__).resolve().parents[1]
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 import streamlit as st
-from .database.db import get_db
-from .modules.auth import service as auth_service
+from bancada_smart.database.db import get_db
+from bancada_smart.modules.auth import service as auth_service
 
 st.set_page_config(page_title="Bancada Smart", page_icon="🛠️", layout="wide")
 
@@ -42,29 +50,32 @@ if "usuario_id" not in st.session_state:
             st.logout()
         st.stop()
 
-    with st.sidebar:
-        if st.session_state.get("usuario_foto"):
-            st.image(st.session_state["usuario_foto"], width=48)
-        st.markdown(f"**{st.session_state['usuario_nome']}**")
-        st.caption(f"{st.session_state['usuario_email']} • {st.session_state['usuario_perfil']}")
-        if st.button("Sair", use_container_width=True):
-            st.session_state.clear()
-            st.logout()
-        st.divider()
+with st.sidebar:
+    if st.session_state.get("usuario_foto"):
+        st.image(st.session_state["usuario_foto"], width=48)
+    st.markdown(f"**{st.session_state['usuario_nome']}**")
+    st.caption(f"{st.session_state['usuario_email']} • {st.session_state['usuario_perfil']}")
+    if st.button("Sair", use_container_width=True):
+        st.session_state.clear()
+        st.logout()
+        st.stop()
+    st.divider()
 
-    pg = st.navigation({
+APP_DIR = Path(__file__).resolve().parent
+
+pg = st.navigation({
     "Operação": [
-        st.Page("modules/operacional/view.py", title="Ordens de Serviço", icon="🛠️"),
-        st.Page("modules/vendas/view.py", title="Vendas (Balcão)", icon="🛒"),
-        st.Page("modules/compras/view.py", title="Compras & Entradas", icon="📦"),
+        st.Page(APP_DIR / "modules/operacional/view.py", title="Ordens de Serviço", icon="🛠️", url_path="ordens-servico"),
+        st.Page(APP_DIR / "modules/vendas/view.py", title="Vendas (Balcão)", icon="🛒", url_path="vendas"),
+        st.Page(APP_DIR / "modules/compras/view.py", title="Compras & Entradas", icon="📦", url_path="compras"),
     ],
     "Gestão & Base": [
-        st.Page("modules/cadastro/view.py", title="Cadastros", icon="📋"),
-        st.Page("modules/estoque/view.py", title="Estoque", icon="🏭"),
-        st.Page("modules/financeiro/view.py", title="Financeiro", icon="💰"),
+        st.Page(APP_DIR / "modules/cadastro/view.py", title="Cadastros", icon="📋", url_path="cadastros"),
+        st.Page(APP_DIR / "modules/estoque/view.py", title="Estoque", icon="🏭", url_path="estoque"),
+        st.Page(APP_DIR / "modules/financeiro/view.py", title="Financeiro", icon="💰", url_path="financeiro"),
     ],
     "Administração": [
-        st.Page("modules/auth/view.py", title="Usuários & Acesso", icon="🔐"),
+        st.Page(APP_DIR / "modules/auth/view.py", title="Usuários & Acesso", icon="🔐", url_path="usuarios"),
     ],
 })
 pg.run()
