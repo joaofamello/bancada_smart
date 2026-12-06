@@ -43,17 +43,19 @@ if "usuario_id" not in st.session_state:
             st.logout()
         st.divider()
 
-    pg = st.navigation_menu({
-        "Operação": [
-            st.Page("modules/compras/view.py", title="Compras & Entradas", icon="📦"),
-        ],
-        "Gestão & Base": [
-            st.Page("modules/cadastro/view.py", title="Cadastros", icon="📋"),
-            st.Page("modules/estoque/view.py", title="Estoque", icon="🏭"),
-            st.Page("modules/financeiro/view.py", title="Financeiro", icon="💰"),
-        ],
-        "Administração": [
-            st.Page("modules/auth/view.py", title="Usuários & Acesso", icon="🔐"),
-        ]
-    })
-    pg.run()
+    pg = st.navigation({
+    "Operação": [
+        st.Page("modules/operacional/view.py", title="Ordens de Serviço", icon="🛠️"),
+        st.Page("modules/vendas/view.py", title="Vendas (Balcão)", icon="🛒"),
+        st.Page("modules/compras/view.py", title="Compras & Entradas", icon="📦"),
+    ],
+    "Gestão & Base": [
+        st.Page("modules/cadastro/view.py", title="Cadastros", icon="📋"),
+        st.Page("modules/estoque/view.py", title="Estoque", icon="🏭"),
+        st.Page("modules/financeiro/view.py", title="Financeiro", icon="💰"),
+    ],
+    "Administração": [
+        st.Page("modules/auth/view.py", title="Usuários & Acesso", icon="🔐"),
+    ],
+})
+pg.run()
