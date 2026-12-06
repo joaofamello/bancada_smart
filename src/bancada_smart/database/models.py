@@ -295,6 +295,41 @@ class Venda(Base):
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     criado_por: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuario.id"), nullable=False)
 
+    cliente: Mapped["Cliente"] = relationship()
+    vendedor: Mapped["Usuario"] = relationship(foreign_keys=[vendedor_id])
+    itens: Mapped[list["ItemVenda"]] = relationship(back_populates="venda")
+    trocas: Mapped[list["TrocaAparelho"]] = relationship(back_populates="venda")
+
+class ItemVenda(Base):
+    __tablename__ = "item_venda"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    venda_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("venda.id"), nullable=False)
+    produto_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("produto.id"), nullable=False)
+    aparelho_unidade_id: Mapped[Optional[int]] = mapped_column(BigInteger, ForeignKey("aparelho_unidade.id"), nullable=True)
+    quantidade: Mapped[int] = mapped_column(Integer, nullable=False)
+    preco_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    custo_unitario: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=Decimal("0.00"))
+
+    venda: Mapped["Venda"] = relationship(back_populates="itens")
+    produto: Mapped["Produto"] = relationship()
+    aparelho_unidade: Mapped[Optional["AparelhoUnidade"]] = relationship()
+
+
+class TrocaAparelho(Base):
+    __tablename__ = "troca_aparelho"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    venda_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("venda.id"), nullable=False)
+    aparelho_unidade_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("aparelho_unidade.id"), unique=True, nullable=False)
+    valor_avaliado: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    estado_aparelho: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    avaliador_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuario.id"), nullable=False)
+    autorizado_por: Mapped[Optional[int]] = mapped_column(BigInteger, ForeignKey("usuario.id"), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+    venda: Mapped["Venda"] = relationship(back_populates="trocas")
+    aparelho_unidade: Mapped["AparelhoUnidade"] = relationship()
 
 class OrdemServico(Base):
     __tablename__ = "ordem_servico"
