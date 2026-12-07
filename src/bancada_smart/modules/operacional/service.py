@@ -3,13 +3,13 @@ from decimal import Decimal
 from typing import Optional, cast
 from sqlalchemy.orm import Session, joinedload
 
-from ...database.models import (
+from bancada_smart.database.models import (
     AparelhoCliente, HistoricoStatusOs, ItemOsPeca,
     ModeloCelular, OrdemServico, Peca, Produto, ServicoOs
 )
-from ..estoque import service as estoque_service
-from ..financeiro import service as financeiro_service
-from ..operacional import schemas
+from bancada_smart.modules.estoque import service as estoque_service
+from bancada_smart.modules.financeiro import service as financeiro_service
+from bancada_smart.modules.operacional import schemas
 
 
 def _recalcular_totais_os(os_obj: OrdemServico) -> None:
@@ -272,6 +272,63 @@ def entregar_e_faturar_os(
     return os_obj
 
 
+def remover_servico_os(db: Session, os_id: int, servico_os_id: int) -> OrdemServico:
+    os_obj = db.query(OrdemServico).filter(OrdemServico.id == os_id).with_for_update().first()
+    if not os_obj:
+        raise ValueError("Ordem de Serviço não encontrada.")
+    if os_obj.status in ("entregue", "cancelada"):
+        raise ValueError(f"OS está {os_obj.status}; não permite remoção de serviços.")
+
+    srv = (
+        db.query(ServicoOs)
+        .filter(ServicoOs.id == servico_os_id, ServicoOs.os_id == os_obj.id)
+        .first()
+    )
+    if not srv:
+        raise ValueError("Serviço não encontrado nesta Ordem de Serviço.")
+
+    db.delete(srv)
+    db.flush()
+
+    db.refresh(os_obj)
+    _recalcular_totais_os(os_obj)
+    db.flush()
+    return os_obj
+
+
+def remover_peca_os(db: Session, os_id: int, item_os_id: int, usuario_id: int) -> OrdemServico:
+    os_obj = db.query(OrdemServico).filter(OrdemServico.id == os_id).with_for_update().first()
+    if not os_obj:
+        raise ValueError("Ordem de Serviço não encontrada.")
+    if os_obj.status in ("entregue", "cancelada"):
+        raise ValueError(f"OS está {os_obj.status}; não permite remoção de peças.")
+
+    item = (
+        db.query(ItemOsPeca)
+        .filter(ItemOsPeca.id == item_os_id, ItemOsPeca.os_id == os_obj.id)
+        .first()
+    )
+    if not item:
+        raise ValueError("Peça não encontrada nesta Ordem de Serviço.")
+
+    estoque_service.registrar_entrada(
+        db,
+        produto_id=item.peca_id,
+        quantidade=item.quantidade,
+        origem="estorno",
+        usuario_id=usuario_id,
+        custo_unitario=item.custo_unitario,
+        observacao=f"Estorno por remoção de peça da OS #{os_obj.id}",
+    )
+
+    db.delete(item)
+    db.flush()
+
+    db.refresh(os_obj)
+    _recalcular_totais_os(os_obj)
+    db.flush()
+    return os_obj
+
 def cancelar_os(
     db: Session, os_id: int, motivo: str, usuario_id: int
 ) -> OrdemServico:
@@ -323,3 +380,4 @@ def listar_os(db: Session, apenas_abertas: bool = False) -> list[OrdemServico]:
     if apenas_abertas:
         q = q.filter(OrdemServico.status.notin_(["entregue", "cancelada"]))
     return q.order_by(OrdemServico.data_abertura.desc()).all()
+
