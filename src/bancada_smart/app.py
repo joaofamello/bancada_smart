@@ -16,6 +16,7 @@ APP_DIR = Path(__file__).resolve().parent
 
 LOGO_PATH = APP_DIR / "assets" / "logo.png"
 
+
 if not st.user.is_logged_in:
     if LOGO_PATH.exists():
         _, col_logo, _ = st.columns(spec=[1, 2, 1])
@@ -61,6 +62,8 @@ if "usuario_id" not in st.session_state:
         st.stop()
 
 with st.sidebar:
+    if LOGO_PATH.exists():
+            st.image(str(LOGO_PATH), use_container_width=True)
     if st.session_state.get("usuario_foto"):
         st.image(st.session_state["usuario_foto"], width=48)
     st.markdown(f"**{st.session_state['usuario_nome']}**")
@@ -70,7 +73,6 @@ with st.sidebar:
         st.logout()
         st.stop()
     st.divider()
-
 
 pg = st.navigation({
     "Operação": [
