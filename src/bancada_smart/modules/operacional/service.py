@@ -273,6 +273,7 @@ def entregar_e_faturar_os(
 
 
 def remover_servico_os(db: Session, os_id: int, servico_os_id: int) -> OrdemServico:
+    """Remove um serviço da OS aberta/em execução e recalcula os totais."""
     os_obj = db.query(OrdemServico).filter(OrdemServico.id == os_id).with_for_update().first()
     if not os_obj:
         raise ValueError("Ordem de Serviço não encontrada.")
@@ -297,6 +298,7 @@ def remover_servico_os(db: Session, os_id: int, servico_os_id: int) -> OrdemServ
 
 
 def remover_peca_os(db: Session, os_id: int, item_os_id: int, usuario_id: int) -> OrdemServico:
+    """Remove uma peça da OS, estorna a quantidade ao estoque e recalcula os totais."""
     os_obj = db.query(OrdemServico).filter(OrdemServico.id == os_id).with_for_update().first()
     if not os_obj:
         raise ValueError("Ordem de Serviço não encontrada.")

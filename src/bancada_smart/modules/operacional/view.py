@@ -246,30 +246,43 @@ with aba_bancada:
             # Lista de peças e serviços já lançados
             if os_atual.pecas:
                 st.markdown("**Peças Aplicadas:**")
-                st.dataframe(
-                    [
-                        {
-                            "Peça": it.peca.produto.nome,
-                            "Qtd": it.quantidade,
-                            "Unit. (R$)": float(it.preco_unitario),
-                            "Subtotal (R$)": float(Decimal(it.quantidade) * it.preco_unitario),
-                        }
-                        for it in os_atual.pecas
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
-                )
+                for it in os_atual.pecas:
+                    subtotal_p = Decimal(it.quantidade) * it.preco_unitario
+                    p_col1, p_col2, p_col3, p_col4 = st.columns([3.5, 1, 2, 0.9])
+                    p_col1.write(f"{it.peca.produto.nome} ({it.quantidade}x)")
+                    p_col2.write(f"R$ {it.preco_unitario:.2f}")
+                    p_col3.write(f"**R$ {subtotal_p:.2f}**")
+                    if p_col4.button(
+                        "🗑️",
+                        key=f"del_peca_{os_atual.id}_{it.id}",
+                        help="Remover peça e estornar ao estoque",
+                    ):
+                        try:
+                            with get_db() as db:
+                                service.remover_peca_os(db, os_atual.id, it.id, usuario_id)
+                            st.success("Peça removida e estoque estornado!")
+                            st.rerun()
+                        except ValueError as e:
+                            st.error(str(e))
 
             if os_atual.servicos:
                 st.markdown("**Serviços Lançados:**")
-                st.dataframe(
-                    [
-                        {"Serviço": s.servico.nome, "Valor (R$)": float(s.valor)}
-                        for s in os_atual.servicos
-                    ],
-                    use_container_width=True,
-                    hide_index=True,
-                )
+                for s in os_atual.servicos:
+                    s_col1, s_col2, s_col3 = st.columns([5, 2, 0.9])
+                    s_col1.write(s.servico.nome)
+                    s_col2.write(f"**R$ {s.valor:.2f}**")
+                    if s_col3.button(
+                        "🗑️",
+                        key=f"del_srv_{os_atual.id}_{s.id}",
+                        help="Remover serviço da OS",
+                    ):
+                        try:
+                            with get_db() as db:
+                                service.remover_servico_os(db, os_atual.id, s.id)
+                            st.success("Serviço removido e totais atualizados!")
+                            st.rerun()
+                        except ValueError as e:
+                            st.error(str(e))
 
         st.divider()
 
