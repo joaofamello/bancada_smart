@@ -12,12 +12,22 @@ from bancada_smart.modules.auth import service as auth_service
 
 st.set_page_config(page_title="Bancada Smart", page_icon="🛠️", layout="wide")
 
+APP_DIR = Path(__file__).resolve().parent
+
+LOGO_PATH = APP_DIR / "assets" / "logo.png"
+
 if not st.user.is_logged_in:
-    st.title("🛠️ Bancada Smart ERP")
-    st.subheader("Gestão Integrada para Assistências Técnicas de Smartphones")
-    st.info("Autentique-se com sua conta Google para acessar o sistema.")
-    if st.button("Entrar com Google", type="primary"):
-        st.login("google")
+    if LOGO_PATH.exists():
+        _, col_logo, _ = st.columns(spec=[1, 2, 1])
+        with col_logo:
+            st.image(str(LOGO_PATH), width=920)
+
+    _, col_centro, _ = st.columns([1, 2, 1])
+    with col_centro:
+        st.subheader("Gestão Integrada para Assistências Técnicas de Smartphones")
+        st.info("Autentique-se com sua conta Google para acessar o sistema.")
+        if st.button("Entrar com Google", type="primary", use_container_width=True):
+            st.login("google")
     st.stop()
 
 if "usuario_id" not in st.session_state:
@@ -61,7 +71,6 @@ with st.sidebar:
         st.stop()
     st.divider()
 
-APP_DIR = Path(__file__).resolve().parent
 
 pg = st.navigation({
     "Operação": [
