@@ -15,7 +15,7 @@ usuario_id = st.session_state["usuario_id"]
 if "carrinho_compra" not in st.session_state:
     st.session_state["carrinho_compra"] = []
 
-aba_nova, aba_historico = st.tabs(["➕ Registrar Nova Compra", "📜 Histórico de Compras"])
+aba_nova, aba_historico = st.tabs(["Registrar Nova Compra", "Histórico de Compras"])
 
 with aba_nova:
     with get_db() as db:

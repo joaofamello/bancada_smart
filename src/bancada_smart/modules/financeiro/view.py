@@ -99,7 +99,7 @@ with aba_receber:
         st.info("Nenhuma conta a receber encontrada.")
 
 with aba_pagar:
-    with st.expander("➕ Lançar Despesa Avulsa (Aluguel, Energia, Internet...)", expanded=False):
+    with st.expander("Lançar Despesa Avulsa (Aluguel, Energia, Internet...)", expanded=False):
         with get_db() as db:
             forns = listar_fornecedores(db)
             forn_map = {"(Nenhum / Avulsa)": None} | {f.razao_social: f.id for f in forns}

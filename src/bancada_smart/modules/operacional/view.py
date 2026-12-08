@@ -25,8 +25,8 @@ STATUS_LABELS = {
 }
 
 aba_bancada, aba_abrir, aba_historico = st.tabs([
-    "🔧 Bancada Ativa (Execução & Entrega)",
-    "➕ Abrir Nova OS",
+    "Bancada Ativa (Execução & Entrega)",
+    "Abrir Nova OS",
     "Todas as OS / Histórico",
 ])
 

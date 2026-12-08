@@ -13,10 +13,10 @@ is_admin = eh_admin()
 
 if is_admin:
     aba_cli, aba_forn, aba_prod, aba_aux = st.tabs([
-        "👤 Clientes",
-        "🏭 Fornecedores",
-        "🧩 Peças e Produtos",
-        "📱 Marcas, Serviços & Defeitos",
+        "Clientes",
+        "Fornecedores",
+        "Peças e Produtos",
+        "Marcas, Serviços & Defeitos",
     ])
 else:
     (aba_cli,) = st.tabs(["Clientes"])
@@ -26,7 +26,7 @@ else:
 # 1. CLIENTES (Acessível para Admin e Operador)
 with aba_cli:
     if is_admin:
-        with st.expander("➕ Novo Cliente", expanded=False):
+        with st.expander("Novo Cliente", expanded=False):
             with st.form("form_cliente", clear_on_submit=True):
                 c1, c2 = st.columns(2)
                 nome = c1.text_input("Nome Completo *")
@@ -84,7 +84,7 @@ with aba_cli:
 if is_admin and aba_forn is not None and aba_prod is not None and aba_aux is not None:
     # 2. FORNECEDORES
     with aba_forn:
-        with st.expander("➕ Novo Fornecedor", expanded=False):
+        with st.expander("Novo Fornecedor", expanded=False):
             with st.form("form_fornecedor", clear_on_submit=True):
                 c1, c2 = st.columns(2)
                 razao = c1.text_input("Razão Social / Nome *")
