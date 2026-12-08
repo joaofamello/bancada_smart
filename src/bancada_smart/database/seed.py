@@ -92,7 +92,7 @@ def popular_banco() -> None:
                 _get_or_create(
                     db,
                     models.Fornecedor,
-                    {"nome": nome_f},
+                    {"razao_social": nome_f},
                     {"telefone": tel_f, "cnpj": doc_f, "ativo": True, "criado_por": admin.id},
                 )
 
@@ -110,7 +110,7 @@ def popular_banco() -> None:
                 db,
                 models.Cliente,
                 {"nome": nome_c},
-                {"telefone": tel_c, "cpf": cpf_c, "ativo": True, "criado_por": admin.id},
+                {"telefone": tel_c, "cpf_cnpj": cpf_c, "ativo": True, "criado_por": admin.id},
             )
             for nome_c, tel_c, cpf_c in dados_clientes
         ]
@@ -181,7 +181,7 @@ def popular_banco() -> None:
                         models.Produto,
                         {
                             "nome": nome_l,
-                            "tipo": "produto",
+                            "tipo": "acessorio",
                             "preco_venda": preco_v,
                             "custo_medio": custo_m,
                             "estoque_atual": 0,
