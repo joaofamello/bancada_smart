@@ -11,7 +11,7 @@ from bancada_smart.modules.cadastro.service import (
 )
 from bancada_smart.modules.operacional import schemas, service
 
-st.header("🛠️ Ordens de Serviço (Bancada)")
+st.header("Ordens de Serviço (Bancada)")
 usuario_id = st.session_state["usuario_id"]
 
 STATUS_LABELS = {
@@ -27,7 +27,7 @@ STATUS_LABELS = {
 aba_bancada, aba_abrir, aba_historico = st.tabs([
     "🔧 Bancada Ativa (Execução & Entrega)",
     "➕ Abrir Nova OS",
-    "📜 Todas as OS / Histórico",
+    "Todas as OS / Histórico",
 ])
 
 with aba_abrir:
@@ -181,7 +181,7 @@ with aba_bancada:
                         st.error(str(e))
 
             # Timeline de Status
-            with st.expander("🕒 Histórico de Etapas da OS"):
+            with st.expander("Histórico de Etapas da OS"):
                 for h in os_atual.historico_status:
                     st.caption(
                         f"**{h.alterado_em.strftime('%d/%m %H:%M')}** • "

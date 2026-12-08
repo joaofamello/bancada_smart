@@ -5,14 +5,14 @@ from pydantic import ValidationError
 from bancada_smart.database.db import get_db
 from bancada_smart.modules.estoque import schemas, service
 
-st.header("🏭 Controle de Estoque & Movimentações")
+st.header("Controle de Estoque & Movimentações")
 usuario_id = st.session_state["usuario_id"]
 
 aba_posicao, aba_imei, aba_kardex, aba_ajuste = st.tabs([
-    "📊 Posição Atual & Alertas",
-    "📱 Unidades por IMEI",
-    "📜 Kardex (Histórico)",
-    "⚖️ Ajuste de Inventário",
+    "Posição Atual & Alertas",
+    "Unidades por IMEI",
+    "Kardex (Histórico)",
+    "Ajuste de Inventário",
 ])
 
 with aba_posicao:

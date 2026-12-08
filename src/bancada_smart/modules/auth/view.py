@@ -7,7 +7,7 @@ from bancada_smart.database.db import get_db
 from bancada_smart.modules.auth import schemas, service
 from bancada_smart.modules.auth.permissions import exigir_admin
 
-st.header("🔐 Controle de Acesso e Usuários")
+st.header("Controle de Acesso e Usuários")
 exigir_admin("Você não tem permissão para acessar esse módulo.")
 
 usuario_id = st.session_state["usuario_id"]

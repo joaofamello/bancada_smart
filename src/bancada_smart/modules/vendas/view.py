@@ -8,13 +8,13 @@ from bancada_smart.modules.cadastro.service import listar_clientes, listar_produ
 from bancada_smart.modules.estoque.service import listar_aparelhos_unidade
 from bancada_smart.modules.vendas import schemas, service
 
-st.header("🛒 Vendas & PDV (Balcão)")
+st.header("Vendas & PDV (Balcão)")
 usuario_id = st.session_state["usuario_id"]
 
 if "carrinho_venda" not in st.session_state:
     st.session_state["carrinho_venda"] = []
 
-aba_pdv, aba_historico = st.tabs(["💳 Nova Venda (PDV)", "📜 Histórico & Comprovantes"])
+aba_pdv, aba_historico = st.tabs(["Nova Venda (PDV)", "Histórico & Comprovantes"])
 
 with aba_pdv:
     with get_db() as db:

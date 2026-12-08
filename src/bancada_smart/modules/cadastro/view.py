@@ -6,7 +6,7 @@ from bancada_smart.database.db import get_db
 from bancada_smart.modules.auth.permissions import eh_admin
 from bancada_smart.modules.cadastro import schemas, service
 
-st.header("📋 Cadastros Base")
+st.header("Cadastros Base")
 usuario_id = st.session_state["usuario_id"]
 
 is_admin = eh_admin()
@@ -19,7 +19,7 @@ if is_admin:
         "📱 Marcas, Serviços & Defeitos",
     ])
 else:
-    (aba_cli,) = st.tabs(["👤 Clientes"])
+    (aba_cli,) = st.tabs(["Clientes"])
     aba_forn = aba_prod = aba_aux = None
 
 
@@ -241,7 +241,7 @@ if is_admin and aba_forn is not None and aba_prod is not None and aba_aux is not
         col_esq, col_dir = st.columns(2)
 
         with col_esq:
-            st.subheader("🏷️ Marcas e Modelos de Celular")
+            st.subheader("Marcas e Modelos de Celular")
             with st.form("form_marca", clear_on_submit=True):
                 nome_marca = st.text_input("Nova Marca (ex: Apple, Samsung, Motorola)")
                 if st.form_submit_button("Adicionar Marca"):
@@ -283,7 +283,7 @@ if is_admin and aba_forn is not None and aba_prod is not None and aba_aux is not
                     )
 
         with col_dir:
-            st.subheader("📁 Categorias de Produtos")
+            st.subheader("Categorias de Produtos")
             with st.form("form_categoria", clear_on_submit=True):
                 nome_cat = st.text_input("Nova Categoria (ex: Telas, Baterias, Capas)")
                 if st.form_submit_button("Adicionar Categoria"):
@@ -295,7 +295,7 @@ if is_admin and aba_forn is not None and aba_prod is not None and aba_aux is not
                     except (ValidationError, ValueError) as e:
                         st.error(str(e))
 
-            st.subheader("🛠️ Catálogo de Serviços (Mão de Obra)")
+            st.subheader("Catálogo de Serviços (Mão de Obra)")
             with st.form("form_servico", clear_on_submit=True):
                 s1, s2 = st.columns([2, 1])
                 nome_srv = s1.text_input("Nome do Serviço (ex: Troca de Tela)")
@@ -321,7 +321,7 @@ if is_admin and aba_forn is not None and aba_prod is not None and aba_aux is not
                         hide_index=True,
                     )
 
-            st.subheader("⚠️ Tipos de Defeito (Diagnóstico OS)")
+            st.subheader("Tipos de Defeito (Diagnóstico OS)")
             with st.form("form_defeito", clear_on_submit=True):
                 nome_def = st.text_input("Tipo de Defeito (ex: Tela Quebrada, Não Carrega, Oxidação)")
                 if st.form_submit_button("Adicionar Tipo de Defeito"):
