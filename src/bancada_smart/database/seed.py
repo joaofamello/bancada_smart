@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Type, TypeVar
 
@@ -7,10 +7,91 @@ from sqlalchemy.orm import Session
 from bancada_smart.database import models
 from bancada_smart.database.db import get_db
 from bancada_smart.modules.estoque import service as estoque_service
+from bancada_smart.modules.compras import schemas as compras_schemas
+from bancada_smart.modules.compras import service as compras_service
 from bancada_smart.modules.operacional import schemas as op_schemas
 from bancada_smart.modules.operacional import service as op_service
+from bancada_smart.modules.vendas import schemas as vendas_schemas
+from bancada_smart.modules.vendas import service as vendas_service
 
 T = TypeVar("T")
+
+
+def _ajustar_data_os(db: Session, os_obj: models.OrdemServico, inicio: datetime) -> None:
+    os_obj.data_abertura = inicio
+    os_obj.criado_em = inicio
+    historico = sorted(os_obj.historico_status, key=lambda item: item.alterado_em)
+    for indice, evento in enumerate(historico):
+        evento.alterado_em = inicio + timedelta(days=indice)
+
+    if os_obj.status in ("em_reparo", "concluida", "entregue"):
+        os_obj.data_aprovacao = inicio + timedelta(days=2)
+    if os_obj.status in ("concluida", "entregue"):
+        os_obj.data_conclusao = inicio + timedelta(days=3)
+    if os_obj.status == "entregue":
+        os_obj.data_entrega = inicio + timedelta(days=4)
+        os_obj.garantia_ate = inicio.date() + timedelta(days=4 + os_obj.garantia_dias)
+    if os_obj.status == "cancelada":
+        os_obj.cancelada_em = inicio + timedelta(days=max(len(historico) - 1, 0))
+
+    contas = db.query(models.ContaReceber).filter_by(os_id=os_obj.id).all()
+    for conta in contas:
+        conta.criado_em = inicio
+        if conta.recebido_em:
+            conta.recebido_em = inicio + timedelta(days=4)
+        movimentacoes = db.query(models.MovimentacaoFinanceira).filter_by(
+            conta_receber_id=conta.id
+        ).all()
+        for movimentacao in movimentacoes:
+            movimentacao.data_movimentacao = conta.recebido_em or inicio
+
+    movimentacoes_estoque = db.query(models.MovimentacaoEstoque).filter_by(
+        os_id=os_obj.id
+    ).all()
+    for movimentacao in movimentacoes_estoque:
+        movimentacao.data_movimentacao = inicio + timedelta(days=2)
+
+
+def _ajustar_data_venda(db: Session, venda: models.Venda, data_venda: datetime) -> None:
+    venda.data_venda = data_venda
+    venda.criado_em = data_venda
+    contas = db.query(models.ContaReceber).filter_by(venda_id=venda.id).all()
+    for conta in contas:
+        conta.criado_em = data_venda
+        if conta.recebido_em:
+            conta.recebido_em = data_venda
+        movimentacoes = db.query(models.MovimentacaoFinanceira).filter_by(
+            conta_receber_id=conta.id
+        ).all()
+        for movimentacao in movimentacoes:
+            movimentacao.data_movimentacao = conta.recebido_em or data_venda
+
+    movimentacoes_estoque = db.query(models.MovimentacaoEstoque).filter_by(
+        venda_id=venda.id
+    ).all()
+    for movimentacao in movimentacoes_estoque:
+        movimentacao.data_movimentacao = data_venda
+
+
+def _ajustar_data_compra(db: Session, compra: models.Compra, data_compra: datetime) -> None:
+    compra.data_compra = data_compra
+    compra.criado_em = data_compra
+    contas = db.query(models.ContaPagar).filter_by(compra_id=compra.id).all()
+    for conta in contas:
+        conta.criado_em = data_compra
+        if conta.pago_em:
+            conta.pago_em = data_compra
+        movimentacoes = db.query(models.MovimentacaoFinanceira).filter_by(
+            conta_pagar_id=conta.id
+        ).all()
+        for movimentacao in movimentacoes:
+            movimentacao.data_movimentacao = conta.pago_em or data_compra
+
+    movimentacoes_estoque = db.query(models.MovimentacaoEstoque).filter_by(
+        compra_id=compra.id
+    ).all()
+    for movimentacao in movimentacoes_estoque:
+        movimentacao.data_movimentacao = data_compra
 
 
 def _filtrar_campos(model: Type[T], dados: dict[str, Any]) -> dict[str, Any]:
@@ -88,15 +169,19 @@ def popular_banco() -> None:
                 ("TechParts Brasil Atacado", "11988776655", "22333444000192"),
                 ("Acessórios Express Nordeste", "81997654321", "33444555000103"),
             ]
-            for nome_f, tel_f, doc_f in fornecedores:
+            fornecedores_db = [
                 _get_or_create(
                     db,
                     models.Fornecedor,
                     {"razao_social": nome_f},
                     {"telefone": tel_f, "cnpj": doc_f, "ativo": True, "criado_por": admin.id},
                 )
+                for nome_f, tel_f, doc_f in fornecedores
+            ]
+        else:
+            fornecedores_db = []
 
-        # 5. Clientes (6 registros)
+        # 5. Clientes
         dados_clientes = [
             ("Mariana Silva", "87991234501", "11122233344"),
             ("Rafael Oliveira", "87991234502", "22233344455"),
@@ -104,6 +189,18 @@ def popular_banco() -> None:
             ("Lucas Ferreira", "87991234504", "44455566677"),
             ("Camila Costa", "87991234505", "55566677788"),
             ("Pedro Henrique", "87991234506", "66677788899"),
+            ("Ana Beatriz Lima", "87991234507", "77788899900"),
+            ("Gabriel Souza", "87991234508", "88899900011"),
+            ("Isabela Rocha", "87991234509", "99900011122"),
+            ("Felipe Almeida", "87991234510", "00011122233"),
+            ("Larissa Martins", "87991234511", "10111222334"),
+            ("Bruno Carvalho", "87991234512", "12131422335"),
+            ("Júlia Ribeiro", "87991234513", "13141522336"),
+            ("Mateus Gomes", "87991234514", "14151622337"),
+            ("Sofia Barbosa", "87991234515", "15161722338"),
+            ("André Mendes", "87991234516", "16171822339"),
+            ("Letícia Nunes", "87991234517", "17181922340"),
+            ("Thiago Moreira", "87991234518", "18192022341"),
         ]
         clientes_db = [
             _get_or_create(
@@ -115,13 +212,15 @@ def popular_banco() -> None:
             for nome_c, tel_c, cpf_c in dados_clientes
         ]
 
-        # 6. Catálogo: Peças (5) e Produtos de Loja (3)
+        # 6. Catálogo de peças e acessórios para diferentes aparelhos
         catalogo_pecas = [
-            ("Tela OLED iPhone 13", Decimal("420.00"), Decimal("240.00"), 6),
-            ("Tela Incell iPhone 11", Decimal("220.00"), Decimal("110.00"), 8),
-            ("Bateria Original Galaxy A54", Decimal("160.00"), Decimal("75.00"), 10),
-            ("Conector de Carga Moto G84", Decimal("90.00"), Decimal("28.00"), 10),
-            ("Tela AMOLED Redmi Note 13", Decimal("310.00"), Decimal("165.00"), 5),
+            ("Tela OLED iPhone 13", Decimal("420.00"), Decimal("240.00"), 20),
+            ("Tela Incell iPhone 11", Decimal("220.00"), Decimal("110.00"), 20),
+            ("Bateria Original Galaxy A54", Decimal("160.00"), Decimal("75.00"), 25),
+            ("Conector de Carga Moto G84", Decimal("90.00"), Decimal("28.00"), 25),
+            ("Tela AMOLED Redmi Note 13", Decimal("310.00"), Decimal("165.00"), 20),
+            ("Bateria iPhone 11", Decimal("135.00"), Decimal("62.00"), 20),
+            ("Conector USB-C Galaxy S23", Decimal("125.00"), Decimal("48.00"), 20),
         ]
         pecas_prod_db: list[models.Produto] = []
         for nome_p, preco_v, custo_m, qtd_ini in catalogo_pecas:
@@ -169,10 +268,14 @@ def popular_banco() -> None:
             pecas_prod_db.append(prod)
 
         catalogo_loja = [
-            ("Película 3D Privacidade", Decimal("35.00"), Decimal("8.00"), 10),
-            ("Cabo USB-C Turbo 60W", Decimal("45.00"), Decimal("14.00"), 10),
-            ("Capa Silicone Anti-Impacto", Decimal("40.00"), Decimal("10.00"), 10),
+            ("Película 3D Privacidade", Decimal("35.00"), Decimal("8.00"), 30),
+            ("Cabo USB-C Turbo 60W", Decimal("45.00"), Decimal("14.00"), 30),
+            ("Capa Silicone Anti-Impacto", Decimal("40.00"), Decimal("10.00"), 30),
+            ("Carregador USB-C 25W", Decimal("89.00"), Decimal("42.00"), 20),
+            ("Fone Bluetooth Compacto", Decimal("119.00"), Decimal("58.00"), 15),
+            ("Suporte Veicular Magnético", Decimal("55.00"), Decimal("22.00"), 20),
         ]
+        loja_produtos_db: list[models.Produto] = []
         for nome_l, preco_v, custo_m, qtd_ini in catalogo_loja:
             prod = db.query(models.Produto).filter_by(nome=nome_l).first()
             if not prod:
@@ -202,6 +305,7 @@ def popular_banco() -> None:
                     custo_unitario=custo_m,
                     observacao="Carga inicial de loja (seed)",
                 )
+            loja_produtos_db.append(prod)
 
         # 7. Serviços de Bancada (5 registros)
         dados_servicos = [
@@ -231,8 +335,8 @@ def popular_banco() -> None:
                     op_schemas.AparelhoClienteCreate(
                         cliente_id=cli.id,
                         modelo_celular_id=modelos_db[idx % len(modelos_db)].id,
-                        imei=f"35693803564380{idx}",
-                        cor=cores[idx],
+                        imei=f"3569380356{idx:05d}",
+                        cor=cores[idx % len(cores)],
                         observacoes="Aparelho recebido sem película",
                     ),
                     admin.id,
@@ -421,6 +525,175 @@ def popular_banco() -> None:
                 motivo="Cliente desistiu do orçamento antes do reparo.",
                 usuario_id=admin.id,
             )
+
+        # 9. Histórico de uso distribuído pelos últimos 90 dias
+        agora = datetime.now(timezone.utc)
+        if not db.query(models.OrdemServico).filter(
+            models.OrdemServico.defeito_relatado.like("[SEED-3M]%")
+        ).first():
+            cores = ["Preto", "Branco", "Azul", "Grafite", "Verde", "Prata"]
+            textos_defeito = [
+                "Tela trincada após queda, com falha intermitente no touch.",
+                "Bateria descarrega rapidamente e aparelho desliga sozinho.",
+                "Conector frouxo; aparelho carrega apenas em determinada posição.",
+                "Aparelho molhou e apresenta sinais de oxidação.",
+                "Sistema travando durante a inicialização.",
+                "Câmera traseira não focaliza após impacto.",
+            ]
+
+            for indice in range(18):
+                cliente = clientes_db[indice % len(clientes_db)]
+                imei = f"3571111111{indice:05d}"
+                aparelho = _get_or_create(
+                    db,
+                    models.AparelhoCliente,
+                    {"cliente_id": cliente.id, "imei": imei},
+                    {
+                        "modelo_celular_id": modelos_db[indice % len(modelos_db)].id,
+                        "cor": cores[indice % len(cores)],
+                        "observacoes": "Aparelho recebido para atendimento de demonstração.",
+                        "ativo": True,
+                        "criado_por": admin.id,
+                    },
+                )
+                tipo_caso = indice % 6
+                os_obj = op_service.abrir_os(
+                    db,
+                    op_schemas.OrdemServicoCreate(
+                        cliente_id=cliente.id,
+                        aparelho_cliente_id=aparelho.id,
+                        tecnico_id=tecnico.id,
+                        tipo_defeito_id=defeitos_db[indice % len(defeitos_db)].id,
+                        defeito_relatado=f"[SEED-3M] {textos_defeito[indice % len(textos_defeito)]}",
+                        garantia_dias=90,
+                        cobrar=True,
+                    ),
+                    admin.id,
+                )
+
+                if tipo_caso >= 1:
+                    op_service.atualizar_diagnostico_e_status(
+                        db,
+                        os_id=os_obj.id,
+                        novo_status="em_diagnostico",
+                        usuario_id=tecnico.id,
+                        diagnostico="Testes realizados; falha compatível com o relato do cliente.",
+                    )
+                if tipo_caso in (2, 3, 4):
+                    op_service.atualizar_diagnostico_e_status(
+                        db,
+                        os_id=os_obj.id,
+                        novo_status="em_reparo",
+                        usuario_id=tecnico.id,
+                        diagnostico="Orçamento aprovado; reparo iniciado.",
+                    )
+                    peca = pecas_prod_db[indice % len(pecas_prod_db)]
+                    op_service.adicionar_peca_os(
+                        db,
+                        op_schemas.ItemOsPecaCreate(
+                            os_id=os_obj.id,
+                            peca_id=peca.id,
+                            quantidade=1,
+                            preco_unitario=peca.preco_venda,
+                        ),
+                        tecnico.id,
+                    )
+                    servico = servicos_db[indice % len(servicos_db)]
+                    op_service.adicionar_servico_os(
+                        db,
+                        op_schemas.ServicoOsCreate(
+                            os_id=os_obj.id,
+                            servico_id=servico.id,
+                            valor=servico.preco_padrao,
+                        ),
+                    )
+                if tipo_caso in (3, 4):
+                    op_service.atualizar_diagnostico_e_status(
+                        db,
+                        os_id=os_obj.id,
+                        novo_status="concluida",
+                        usuario_id=tecnico.id,
+                        diagnostico="Reparo concluído e aparelho aprovado nos testes.",
+                    )
+                if tipo_caso == 4:
+                    op_service.entregar_e_faturar_os(
+                        db,
+                        op_schemas.EntregarOsInput(
+                            os_id=os_obj.id,
+                            forma_pagamento="dinheiro_pix",
+                            primeiro_vencimento=(agora - timedelta(days=88 - indice * 5)).date(),
+                            observacao="Atendimento de demonstração concluído.",
+                        ),
+                        admin.id,
+                    )
+                elif tipo_caso == 5:
+                    op_service.cancelar_os(
+                        db,
+                        os_id=os_obj.id,
+                        motivo="Cliente optou por não prosseguir após o diagnóstico.",
+                        usuario_id=admin.id,
+                    )
+
+                inicio = agora - timedelta(days=88 - indice * 5)
+                _ajustar_data_os(db, os_obj, inicio)
+
+        if not db.query(models.Compra).filter(
+            models.Compra.numero_documento.like("SEED-3M-COMPRA-%")
+        ).first() and fornecedores_db:
+            for indice in range(4):
+                data_compra = agora - timedelta(days=84 - indice * 24)
+                compra = compras_service.registrar_compra(
+                    db,
+                    compras_schemas.CompraCreate(
+                        fornecedor_id=fornecedores_db[indice % len(fornecedores_db)].id,
+                        numero_documento=f"SEED-3M-COMPRA-{indice + 1:02d}",
+                        condicao_pagamento="a_vista" if indice % 2 == 0 else "a_prazo",
+                        num_parcelas=1 if indice % 2 == 0 else 2,
+                        primeiro_vencimento=data_compra.date(),
+                        observacao="Reposição periódica de estoque para dados de demonstração.",
+                        itens=[
+                            compras_schemas.ItemCompraCreate(
+                                produto_id=pecas_prod_db[indice % len(pecas_prod_db)].id,
+                                quantidade=3 + indice,
+                                custo_unitario=pecas_prod_db[indice % len(pecas_prod_db)].custo_medio,
+                            ),
+                            compras_schemas.ItemCompraCreate(
+                                produto_id=loja_produtos_db[indice % len(loja_produtos_db)].id,
+                                quantidade=4 + indice,
+                                custo_unitario=loja_produtos_db[indice % len(loja_produtos_db)].custo_medio,
+                            ),
+                        ],
+                    ),
+                    admin.id,
+                )
+                _ajustar_data_compra(db, compra, data_compra)
+
+        if not db.query(models.Venda).filter(
+            models.Venda.observacao.like("Seed 3 meses:%")
+        ).first():
+            for indice in range(12):
+                data_venda = agora - timedelta(days=88 - indice * 7)
+                produto = loja_produtos_db[indice % len(loja_produtos_db)]
+                pagamento = "dinheiro_pix" if indice % 2 == 0 else "cartao"
+                venda = vendas_service.registrar_venda(
+                    db,
+                    vendas_schemas.VendaCreate(
+                        cliente_id=clientes_db[indice % len(clientes_db)].id,
+                        forma_pagamento=pagamento,
+                        num_parcelas=1 if pagamento == "dinheiro_pix" else 2,
+                        primeiro_vencimento=data_venda.date(),
+                        observacao=f"Seed 3 meses: venda de demonstração {indice + 1:02d}",
+                        itens=[
+                            vendas_schemas.ItemVendaCreate(
+                                produto_id=produto.id,
+                                quantidade=1 + (indice % 2),
+                                preco_unitario=produto.preco_venda,
+                            )
+                        ],
+                    ),
+                    tecnico.id,
+                )
+                _ajustar_data_venda(db, venda, data_venda)
 
     print("Banco povoado com sucesso!")
 
