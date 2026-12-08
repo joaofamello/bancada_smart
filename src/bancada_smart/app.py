@@ -9,6 +9,7 @@ if str(SRC_DIR) not in sys.path:
 import streamlit as st
 from bancada_smart.database.db import get_db
 from bancada_smart.modules.auth import service as auth_service
+from bancada_smart.modules.auth.permissions import eh_admin, exigir_admin
 
 st.set_page_config(page_title="Bancada Smart", page_icon="🛠️", layout="wide")
 
@@ -74,19 +75,28 @@ with st.sidebar:
         st.stop()
     st.divider()
 
-pg = st.navigation({
-    "Operação": [
-        st.Page(APP_DIR / "modules/operacional/view.py", title="Ordens de Serviço", icon="🛠️", url_path="ordens-servico"),
-        st.Page(APP_DIR / "modules/vendas/view.py", title="Vendas (Balcão)", icon="🛒", url_path="vendas"),
-        st.Page(APP_DIR / "modules/compras/view.py", title="Compras & Entradas", icon="📦", url_path="compras"),
-    ],
-    "Gestão & Base": [
-        st.Page(APP_DIR / "modules/cadastro/view.py", title="Cadastros", icon="📋", url_path="cadastros"),
-        st.Page(APP_DIR / "modules/estoque/view.py", title="Estoque", icon="🏭", url_path="estoque"),
-        st.Page(APP_DIR / "modules/financeiro/view.py", title="Financeiro", icon="💰", url_path="financeiro"),
-    ],
-    "Administração": [
-        st.Page(APP_DIR / "modules/auth/view.py", title="Usuários & Acesso", icon="🔐", url_path="usuarios"),
-    ],
-})
+paginas_operacao = [
+    st.Page("modules/operacional/view.py", title="Ordens de Serviço", icon="🛠️", url_path="ordens-servico", default=True),
+    st.Page("modules/vendas/view.py", title="Vendas (Balcão)", icon="🛒", url_path="vendas"),
+    st.Page("modules/estoque/view.py", title="Estoque", icon="📦", url_path="estoque"),
+    st.Page("modules/cadastro/view.py", title="Cadastros", icon="📋", url_path="cadastros"),
+]
+
+paginas_gestao = [
+    st.Page("modules/compras/view.py", title="Compras", icon="🚚", url_path="compras"),
+    st.Page("modules/financeiro/view.py", title="Financeiro", icon="💰", url_path="financeiro"),
+    st.Page("modules/auth/view.py", title="Usuários & Acesso", icon="🔐", url_path="usuarios"),
+]
+
+if eh_admin():
+    navegacao = {
+        "Operação": paginas_operacao,
+        "Gestão & Administração": paginas_gestao,
+    }
+else:
+    navegacao = {
+        "Operação": paginas_operacao,
+    }
+
+pg = st.navigation(navegacao)
 pg.run()

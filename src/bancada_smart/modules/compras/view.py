@@ -6,8 +6,10 @@ from pydantic import ValidationError
 from bancada_smart.database.db import get_db
 from bancada_smart.modules.cadastro.service import listar_fornecedores, listar_produtos
 from bancada_smart.modules.compras import schemas, service
+from bancada_smart.modules.auth.permissions import exigir_admin
 
 st.header("📦 Compras & Entrada de Mercadorias")
+exigir_admin("Você não tem permissão para acessar esse módulo.")
 usuario_id = st.session_state["usuario_id"]
 
 if "carrinho_compra" not in st.session_state:

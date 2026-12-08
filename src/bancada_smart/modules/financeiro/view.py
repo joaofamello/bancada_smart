@@ -5,8 +5,11 @@ from pydantic import ValidationError
 from bancada_smart.database.db import get_db
 from bancada_smart.modules.cadastro.service import listar_fornecedores
 from bancada_smart.modules.financeiro import schemas, service
+from bancada_smart.modules.auth.permissions import exigir_admin
+
 
 st.header("💰 Gestão Financeira & Fluxo de Caixa")
+exigir_admin("Você não tem permissão para acessar esse módulo.")
 usuario_id = st.session_state["usuario_id"]
 
 with get_db() as db:
